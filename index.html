@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trilingual Business Phrasebook: French, Swahili, English</title>
+<style>
+  :root{--navy:#0b2239;--teal:#0e7c86;--ice:#e8f4f8;--gold:#f2b705;--ink:#16232e;--muted:#5b6b78}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--ice);color:var(--ink)}
+  header{background:linear-gradient(135deg,var(--navy),var(--teal));color:#fff;padding:2.5rem 1.25rem;text-align:center}
+  header h1{font-size:clamp(1.6rem,4vw,2.4rem)}
+  header p{margin-top:.6rem;opacity:.92;max-width:660px;margin-inline:auto;line-height:1.5}
+  main{max-width:960px;margin:-1.5rem auto 3rem;padding:0 1rem}
+  .controls{background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(11,34,57,.12);padding:1.25rem}
+  .controls input{width:100%;padding:.8rem 1rem;border:1.5px solid #cfdde6;border-radius:10px;font-size:1rem}
+  .controls input:focus{outline:2px solid var(--teal);border-color:transparent}
+  .cats{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+  .cats button{border:1.5px solid var(--teal);background:#fff;color:var(--teal);padding:.45rem .95rem;border-radius:999px;font-size:.9rem;font-weight:600;cursor:pointer}
+  .cats button.active{background:var(--teal);color:#fff}
+  .count{margin:1.1rem .25rem .6rem;color:var(--muted);font-size:.9rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
+  .card{background:#fff;border-radius:14px;box-shadow:0 6px 18px rgba(11,34,57,.08);padding:1.1rem 1.2rem}
+  .card .tag{display:inline-block;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--teal);background:var(--ice);padding:.2rem .55rem;border-radius:999px;margin-bottom:.7rem}
+  .line{margin:.45rem 0;line-height:1.45}
+  .line .lang{font-weight:800;color:var(--navy);font-size:.78rem;letter-spacing:.05em;margin-right:.45rem}
+  .copy{margin-top:.8rem;border:none;background:var(--navy);color:#fff;padding:.5rem .9rem;border-radius:8px;font-size:.85rem;font-weight:600;cursor:pointer}
+  .copy:hover{background:var(--teal)}
+  .empty{background:#fff;border-radius:14px;padding:2rem;text-align:center;color:var(--muted)}
+  footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 1rem 2.5rem;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <h1>Trilingual Business Phrasebook</h1>
+  <p>Everyday business phrases in French, Swahili and English, for meetings, pricing, delivery and client support across East and Central Africa. Search in any of the three languages.</p>
+</header>
+<main>
+  <section class="controls" aria-label="Search and filter">
+    <input id="search" type="search" placeholder="Search a phrase, for example: prix, bei, price, livraison, delivery..." aria-label="Search phrases">
+    <div class="cats" id="cats"></div>
+  </section>
+  <p class="count" id="count" aria-live="polite"></p>
+  <section class="grid" id="grid"></section>
+  <div class="empty" id="empty" hidden>No phrase matches your search. Try another word, in French, Swahili or English.</div>
+</main>
+<footer>
+  Built by Don de Dieu Bahaya Arhusima, Nairobi, Kenya.<br>
+  Native French and Swahili, fluent English.
+</footer>
+<script>
+  const PHRASES = [
+    // Greetings
+    {cat:"Greetings", fr:"Bonjour, ravi de vous rencontrer.", sw:"Habari, nimefurahi kukutana nawe.", en:"Hello, pleased to meet you."},
+    {cat:"Greetings", fr:"Comment allez-vous aujourd'hui ?", sw:"Unaendeleaje leo?", en:"How are you today?"},
+    {cat:"Greetings", fr:"Merci pour votre accueil.", sw:"Asante kwa ukaribisho wako.", en:"Thank you for your welcome."},
+    {cat:"Greetings", fr:"Je m'appelle Don, je travaille dans le design web.", sw:"Ninaitwa Don, nafanya kazi ya kubuni tovuti.", en:"My name is Don, I work in web design."},
+    {cat:"Greetings", fr:"Au plaisir de travailler avec vous.", sw:"Nafurahi kufanya kazi nawe.", en:"Looking forward to working with you."},
+    {cat:"Greetings", fr:"Bonne journée et à bientôt.", sw:"Siku njema, tutaonana hivi karibuni.", en:"Have a good day, see you soon."},
+
+    // Meetings
+    {cat:"Meetings", fr:"Pouvons-nous fixer un rendez-vous cette semaine ?", sw:"Tunaweza kupanga mkutano wiki hii?", en:"Can we schedule a meeting this week?"},
+    {cat:"Meetings", fr:"Je vous envoie l'ordre du jour par e-mail.", sw:"Nitakutumia ajenda kwa barua pepe.", en:"I will send you the agenda by email."},
+    {cat:"Meetings", fr:"Commençons la réunion, s'il vous plaît.", sw:"Tuanze mkutano, tafadhali.", en:"Let us start the meeting, please."},
+    {cat:"Meetings", fr:"Pouvez-vous répéter plus lentement ?", sw:"Unaweza kurudia polepole zaidi?", en:"Could you repeat that more slowly?"},
+    {cat:"Meetings", fr:"Je suis d'accord avec cette proposition.", sw:"Nakubaliana na pendekezo hili.", en:"I agree with this proposal."},
+    {cat:"Meetings", fr:"Nous prendrons une décision demain.", sw:"Tutafanya uamuzi kesho.", en:"We will make a decision tomorrow."},
+
+    // Pricing
+    {cat:"Pricing", fr:"Quel est votre meilleur prix ?", sw:"Bei yako bora ni ipi?", en:"What is your best price?"},
+    {cat:"Pricing", fr:"Le prix inclut-il la livraison ?", sw:"Je, bei inajumuisha usafirishaji?", en:"Does the price include delivery?"},
+    {cat:"Pricing", fr:"Je vous envoie un devis détaillé aujourd'hui.", sw:"Nitakutumia makadirio ya bei leo.", en:"I will send you a detailed quote today."},
+    {cat:"Pricing", fr:"Nous demandons un acompte de cinquante pour cent.", sw:"Tunaomba malipo ya awali ya asilimia hamsini.", en:"We ask for a fifty percent deposit."},
+    {cat:"Pricing", fr:"Le paiement se fait par virement ou mobile money.", sw:"Malipo hufanywa kwa uhamisho wa benki au pesa za simu.", en:"Payment is by bank transfer or mobile money."},
+    {cat:"Pricing", fr:"Cette offre est valable pendant quatorze jours.", sw:"Ofa hii ni halali kwa siku kumi na nne.", en:"This offer is valid for fourteen days."},
+
+    // Delivery
+    {cat:"Delivery", fr:"La livraison aura lieu demain matin.", sw:"Usafirishaji utafanyika kesho asubuhi.", en:"Delivery will take place tomorrow morning."},
+    {cat:"Delivery", fr:"Pouvez-vous confirmer l'adresse de livraison ?", sw:"Unaweza kuthibitisha anwani ya kufikishia?", en:"Can you confirm the delivery address?"},
+    {cat:"Delivery", fr:"Le colis est en route vers l'aéroport.", sw:"Kifurushi kiko njiani kwenda uwanja wa ndege.", en:"The parcel is on its way to the airport."},
+    {cat:"Delivery", fr:"Nous suivons la température pendant tout le transport.", sw:"Tunafuatilia joto wakati wote wa usafirishaji.", en:"We monitor the temperature throughout transport."},
+    {cat:"Delivery", fr:"Il y a un retard à cause de la circulation.", sw:"Kuna ucheleweshaji kwa sababu ya msongamano wa magari.", en:"There is a delay because of traffic."},
+    {cat:"Delivery", fr:"Veuillez signer le bon de livraison.", sw:"Tafadhali tia saini hati ya kupokea mzigo.", en:"Please sign the delivery note."},
+
+    // Support
+    {cat:"Support", fr:"Comment puis-je vous aider aujourd'hui ?", sw:"Ninaweza kukusaidiaje leo?", en:"How can I help you today?"},
+    {cat:"Support", fr:"Je vérifie cela et je reviens vers vous.", sw:"Nitaangalia hilo na nitakurudia.", en:"I will check that and get back to you."},
+    {cat:"Support", fr:"Excusez-nous pour ce désagrément.", sw:"Samahani kwa usumbufu huu.", en:"We apologise for this inconvenience."},
+    {cat:"Support", fr:"Votre demande est bien reçue, merci.", sw:"Ombi lako limepokelewa, asante.", en:"Your request has been received, thank you."},
+    {cat:"Support", fr:"Pouvez-vous m'envoyer une capture d'écran du problème ?", sw:"Unaweza kunitumia picha ya skrini ya tatizo?", en:"Can you send me a screenshot of the problem?"},
+    {cat:"Support", fr:"Le problème est résolu, merci de confirmer.", sw:"Tatizo limetatuliwa, tafadhali thibitisha.", en:"The problem is resolved, please confirm."}
+  ];
+
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  const count = document.getElementById('count');
+  const search = document.getElementById('search');
+  const catsBox = document.getElementById('cats');
+  const categories = ["All", ...new Set(PHRASES.map(p => p.cat))];
+  let activeCat = "All";
+
+  categories.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.textContent = cat;
+    if (cat === activeCat) btn.classList.add('active');
+    btn.addEventListener('click', () => {
+      activeCat = cat;
+      catsBox.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.textContent === cat));
+      render();
+    });
+    catsBox.appendChild(btn);
+  });
+
+  function normalize(s) {
+    return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function render() {
+    const q = normalize(search.value.trim());
+    const shown = PHRASES.filter(p => {
+      const inCat = activeCat === "All" || p.cat === activeCat;
+      const inSearch = !q || [p.fr, p.sw, p.en, p.cat].some(t => normalize(t).includes(q));
+      return inCat && inSearch;
+    });
+    grid.innerHTML = '';
+    shown.forEach(p => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML =
+        '<span class="tag">' + p.cat + '</span>' +
+        '<p class="line"><span class="lang">FR</span>' + p.fr + '</p>' +
+        '<p class="line"><span class="lang">SW</span>' + p.sw + '</p>' +
+        '<p class="line"><span class="lang">EN</span>' + p.en + '</p>';
+      const btn = document.createElement('button');
+      btn.className = 'copy';
+      btn.textContent = 'Copy all three';
+      btn.addEventListener('click', async () => {
+        const text = 'FR: ' + p.fr + '\nSW: ' + p.sw + '\nEN: ' + p.en;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = 'Copied';
+        } catch (e) {
+          btn.textContent = 'Copy failed';
+        }
+        setTimeout(() => { btn.textContent = 'Copy all three'; }, 1600);
+      });
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+    empty.hidden = shown.length > 0;
+    count.textContent = shown.length + ' of ' + PHRASES.length + ' phrases';
+  }
+
+  search.addEventListener('input', render);
+  render();
+</script>
+</body>
+</html>
